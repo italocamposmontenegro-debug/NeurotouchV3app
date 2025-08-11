@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>NeuroTouch — Neurorehabilitación Cognitivo-Motora</title>
+
+  <!-- PWA meta -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>NeuroTouch: Entrenamiento Cognitivo-Motor para la Neurorehabilitación</h1>
+  <p>Herramienta interactiva diseñada para potenciar la coordinación, la velocidad de reacción y el control motor en personas con trastornos neurológicos, optimizada para uso táctil en iPhone.</p>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="home" role="tab" aria-selected="true" type="button">Inicio</button>
+    <button class="tab" data-tab="perms" role="tab" type="button">Permiso</button>
+    <button class="tab" data-tab="tremor" role="tab" type="button">Temblor</button>
+    <button class="tab" data-tab="amp" role="tab" type="button">Amplitud–Velocidad</button>
+    <button class="tab" data-tab="rhythm" role="tab" type="button">Ritmo</button>
+    <button class="tab" data-tab="sway" role="tab" type="button">Sway</button>
+  </nav>
+
+  <!-- Home menu with big buttons -->
+  <section id="home" class="panel active">
+    <div class="card">
+      <h2>Elegir módulo</h2>
+      <p class="hint">Acceso rápido a cada actividad. Puedes otorgar el permiso de movimiento una sola vez en la pestaña Permiso.</p>
+      <div class="home-grid">
+        <button class="home-btn" data-go="tremor"><strong>Temblor</strong><span class="small">Frecuencia pico y potencia 3–12 Hz</span></button>
+        <button class="home-btn" data-go="amp"><strong>Amplitud–Velocidad</strong><span class="small">Rango, vel pico, CV</span></button>
+        <button class="home-btn" data-go="rhythm"><strong>Ritmo</strong><span class="small">Desfase, SD, % on‑beat</span></button>
+        <button class="home-btn" data-go="sway"><strong>Sway</strong><span class="small">RMS, path, área</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permisos -->
+  <section id="perms" class="panel">
+    <div class="card">
+      <h2>Permiso de movimiento</h2>
+      <p class="hint">iOS requiere un gesto para autorizar el acceso a los sensores. Pulsa el botón y acepta.</p>
+      <div class="btn-row">
+        <button id="btnPerm" class="btn primary" type="button">Otorgar permiso</button>
+        <span id="permState" class="small">Estado: desconocido</span>
+      </div>
+      <div class="kpi">
+        <div class="box"><strong>Frecuencia estimada</strong><span id="hz">— Hz</span></div>
+        <div class="box"><strong>Último ax, ay, az</strong><span id="acc">—</span></div>
+        <div class="box"><strong>Último dps β/γ</strong><span id="gyro">—</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="scope"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Temblor -->
+  <section id="tremor" class="panel">
+    <div class="card">
+      <h2>Temblor (reposo/postural/acción)</h2>
+      <div class="controls">
+        <label>Duración (s) <input id="trDur" type="number" min="10" step="5" value="30"></label>
+        <label>Modo
+          <select id="trMode">
+            <option value="reposo">Reposo</option>
+            <option value="postural">Postural</option>
+            <option value="accion">Acción</option>
+          </select>
+        </label>
+      </div>
+      <div class="kpi">
+        <div class="box"><strong>Frecuencia pico</strong><span id="trFp">— Hz</span></div>
+        <div class="box"><strong>Potencia 3–12 Hz</strong><span id="trPow">— %</span></div>
+        <div class="box"><strong>Var. intra-bloque</strong><span id="trVar">—</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="trPlot"></canvas></div>
+      <div class="btn-row">
+        <button id="trStart" class="btn primary" type="button">Iniciar</button>
+        <button id="trStop" class="btn danger" type="button" disabled>Detener</button>
+      </div>
+      <p class="small">Señal: |a| (magnitud aceleración). Bandas 3–12 Hz (IIR simple) para estimar pico y potencia relativa.</p>
+    </div>
+  </section>
+
+  <!-- Amplitud–Velocidad -->
+  <section id="amp" class="panel">
+    <div class="card">
+      <h2>Amplitud–Velocidad (pronación/supinación o flexo–extensión)</h2>
+      <div class="controls">
+        <label>Duración (s) <input id="amDur" type="number" min="10" step="5" value="60"></label>
+        <label>Umbral ciclo (°/s) <input id="amThresh" type="number" min="10" step="5" value="30"></label>
+        <label>Eje (β=pitch / γ=roll)
+          <select id="amAxis">
+            <option value="beta">β (pitch)</option>
+            <option value="gamma">γ (roll)</option>
+          </select>
+        </label>
+      </div>
+      <div class="kpi">
+        <div class="box"><strong>Rango medio</strong><span id="amRange">— °</span></div>
+        <div class="box"><strong>Vel. pico media</strong><span id="amVpk">— °/s</span></div>
+        <div class="box"><strong>CV del rango</strong><span id="amCV">— %</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="amPlot"></canvas></div>
+      <div class="btn-row">
+        <button id="amStart" class="btn primary" type="button">Iniciar</button>
+        <button id="amStop" class="btn danger" type="button" disabled>Detener</button>
+      </div>
+      <p class="small">Señal: velocidad angular β/γ (deg/s) integrada a ángulo relativo. Detección de ciclos por umbral.</p>
+    </div>
+  </section>
+
+  <!-- Ritmo (entrainment) -->
+  <section id="rhythm" class="panel">
+    <div class="card">
+      <h2>Ritmo (entrainment)</h2>
+      <div class="controls">
+        <label>BPM <input id="rhBpm" type="number" min="30" max="180" step="1" value="60"></label>
+        <label>Duración (s) <input id="rhDur" type="number" min="10" step="5" value="90"></label>
+        <label>Eje para ciclos
+          <select id="rhAxis">
+            <option value="beta">β (pitch)</option>
+            <option value="gamma">γ (roll)</option>
+          </select>
+        </label>
+        <label>Umbral (°/s) <input id="rhThresh" type="number" min="10" step="5" value="25"></label>
+        <label>Click <select id="rhClick"><option value="on">ON</option><option value="off">OFF</option></select></label>
+      </div>
+      <div class="kpi">
+        <div class="box"><strong>Desfase medio</strong><span id="rhMean">— ms</span></div>
+        <div class="box"><strong>SD del desfase</strong><span id="rhSD">— ms</span></div>
+        <div class="box"><strong>% on‑beat</strong><span id="rhOn">— %</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="rhPlot"></canvas></div>
+      <div class="btn-row">
+        <button id="rhStart" class="btn primary" type="button">Iniciar</button>
+        <button id="rhStop" class="btn danger" type="button" disabled>Detener</button>
+      </div>
+      <div class="flash" id="rhFlash"></div>
+      <p class="small">Detecta picos de movimiento y los compara con los beats del metrónomo.</p>
+    </div>
+  </section>
+
+  <!-- Sway -->
+  <section id="sway" class="panel">
+    <div class="card">
+      <h2>Sway (control proximal)</h2>
+      <div class="controls">
+        <label>Duración (s) <input id="swDur" type="number" min="10" step="5" value="45"></label>
+        <label>Modo <select id="swMode"><option value="sedente">Sedente</option><option value="bipedest">Bipedestación segura</option></select></label>
+      </div>
+      <div class="kpi">
+        <div class="box"><strong>RMS (pitch/roll)</strong><span id="swRms">— °</span></div>
+        <div class="box"><strong>Path length</strong><span id="swPath">— °</span></div>
+        <div class="box"><strong>Área elíptica</strong><span id="swArea">— u²</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="swPlot"></canvas></div>
+      <div class="btn-row">
+        <button id="swStart" class="btn primary" type="button">Iniciar</button>
+        <button id="swStop" class="btn danger" type="button" disabled>Detener</button>
+      </div>
+      <p class="small">Usa β (pitch) y γ (roll) del giroscopio. Mantén postura segura (preferir sedente).</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="actions">
+    <button id="btnExport" class="btn ghost" type="button">Exportar CSV</button>
+    <button id="installBtn" class="btn install" type="button">Habilitar modo offline</button>
+  </div>
+  <span class="footnote">Desarrollado por Italo Campos · NeuroTouch · Inspirado en la práctica clínica y la innovación tecnológica.</span>
+</footer>
+
+<audio id="tone" preload="auto"><source src="tones/beep.wav" type="audio/wav"></audio>
+
+<script src="app.js"></script>
+<script>
+// Tabs + home buttons
+const panels = document.querySelectorAll('.panel'), tabs = document.querySelectorAll('.tab');
+function go(tabId){ tabs.forEach(x=>x.classList.remove('active')); panels.forEach(p=>p.classList.remove('active')); document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add('active'); document.getElementById(tabId).classList.add('active'); }
+tabs.forEach(t=>t.addEventListener('click', ()=> go(t.dataset.tab)));
+document.querySelectorAll('.home-btn').forEach(b=> b.addEventListener('click', ()=> go(b.dataset.go)));
+
+// SW on demand
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if('serviceWorker' in navigator){
+    try{ await navigator.serviceWorker.register('./sw.js'); alert('Offline habilitado'); }
+    catch(e){ alert('No se pudo habilitar offline: '+e); }
+  } else { alert('Este navegador no soporta Service Workers.'); }
+});
+</script>
+</body>
+</html>
